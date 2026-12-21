@@ -221,10 +221,12 @@ export async function egovScaffoldProject(rawParams: unknown): Promise<string> {
     ];
 
     if (isWar) {
+      // 파일명은 templates/war/pom.xml.hbs 의 <artifactId>-<version> 이고, Tomcat 은 이 파일명을 컨텍스트 경로로 쓴다.
+      const warName = `${projectFolderName(result.projectDir)}-1.0.0`;
       lines.push(
-        `  3. target/${projectFolderName(result.projectDir)}.war 를 Tomcat webapps/ 로 복사`,
+        `  3. target/${warName}.war 를 Tomcat webapps/ 로 복사`,
         `  4. Tomcat 시작`,
-        `  5. http://localhost:8080/${projectFolderName(result.projectDir)}/ 접속`,
+        `  5. http://localhost:8080/${warName}/ 접속 (WAR 파일명이 컨텍스트 경로가 됩니다)`,
       );
     } else {
       lines.push(`  3. mvn spring-boot:run`, `  4. http://localhost:8080/ 접속`);

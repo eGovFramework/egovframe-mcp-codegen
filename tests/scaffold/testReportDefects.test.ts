@@ -60,7 +60,7 @@ describe("I16 — WAR 안내 문구의 프로젝트 폴더명", () => {
     expect(projectFolderName("/Users/psw/work/t5-war43-app")).toBe("t5-war43-app");
   });
 
-  it("WAR 생성 응답의 다음 단계에 프로젝트명이 들어간다", async () => {
+  it("WAR 생성 응답이 pom.xml 의 빌드 결과 파일명과 그 이름의 컨텍스트 경로를 안내한다", async () => {
     const out = await egovScaffoldProject({
       projectName: "web-msg",
       packageName: "egovframework.example.board",
@@ -70,8 +70,14 @@ describe("I16 — WAR 안내 문구의 프로젝트 폴더명", () => {
       projectType: "war",
       stackVersion: "4.3",
     });
-    expect(out).toContain("target/web-msg.war");
-    expect(out).toContain("http://localhost:8080/web-msg/");
+    // finalName 이 없으므로 Maven 은 <artifactId>-<version>.war 를 만들고, Tomcat 은 파일명을 컨텍스트 경로로 쓴다.
+    const pom = await read(path.join(tmpRoot, "web-msg", "pom.xml"));
+    expect(pom).not.toContain("<finalName>");
+    const [, artifactId, version] =
+      /<artifactId>([^<]+)<\/artifactId>\s*<packaging>war<\/packaging>\s*<version>([^<]+)<\/version>/.exec(pom) ?? [];
+    expect(artifactId).toBe("web-msg");
+    expect(out).toContain(`target/${artifactId}-${version}.war `);
+    expect(out).toContain(`http://localhost:8080/${artifactId}-${version}/ `);
   });
 });
 
