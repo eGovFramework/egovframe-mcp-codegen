@@ -155,6 +155,9 @@
 .krds-table-wrap .tbl.data .text-center, .krds-table-wrap .tbl.data .text-center a{
     text-align: center;
 }
+.krds-table-wrap .tbl.data .text-right{
+    text-align: right;
+}
 
 /* title*/
 .heading-large{
