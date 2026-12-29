@@ -95,6 +95,8 @@ export interface ScaffoldContext {
   searchableAttributes: Column[];
   hasCompositePk: boolean;
   hasDateAttr: boolean;
+  needsFormBinder: boolean;
+  nullableStringFks: Column[];
   /** PK 가 아닌 NOT NULL 문자열 컬럼 — WAR validator.xml 의 required 필드 (DTD 상 form 은 field 1개 이상이어야 하므로 비어 있으면 form 을 만들지 않는다). */
   requiredStringAttributes: Column[];
   hasRequiredStringAttr: boolean;
@@ -287,6 +289,9 @@ export function buildContext(params: ScaffoldParams): ScaffoldContext {
   const entityNameUpper = rawTableName;
 
   const nonPkAttributes = parsed.attributes.filter((a) => !a.isPrimaryKey);
+  const hasDateAttr = parsed.attributes.some((a) => a.isDate);
+  // 부모를 찾지 못해 일반 입력란을 쓰더라도 FK 제약은 남아 있다.
+  const nullableStringFks = nonPkAttributes.filter((a) => a.fk && !a.isNotNull && a.javaType === "java.lang.String");
   const requiredStringAttributes = nonPkAttributes.filter((a) => a.javaType === "java.lang.String" && a.isNotNull);
   // 검색 dropdown 노출 컬럼:
   //   PK 제외 + java.lang.String + Y/N flag 제외 (CHAR(1)+_YN). FK 는 포함 유지 —
@@ -343,7 +348,9 @@ export function buildContext(params: ScaffoldParams): ScaffoldContext {
     nonPkAttributes,
     searchableAttributes,
     hasCompositePk: parsed.pkAttributes.length > 1,
-    hasDateAttr: parsed.attributes.some((a) => a.isDate),
+    hasDateAttr,
+    needsFormBinder: hasDateAttr || nullableStringFks.length > 0,
+    nullableStringFks,
     requiredStringAttributes,
     hasRequiredStringAttr: requiredStringAttributes.length > 0,
     imports,
