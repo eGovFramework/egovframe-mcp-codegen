@@ -185,7 +185,7 @@
     },
     {
       "path": "src/main/resources/templates/thymeleaf/board/egovBoardRegister.html",
-      "sha256": "4877b089469d4f28274e61cbda1b19d12ecf03c80011ba866dccff856bc531e6"
+      "sha256": "ccd644a5131f01337c990d5ac9580f190a0cc83ead6a38184d742dfad2798dc9"
     },
     {
       "path": "src/main/resources/templates/thymeleaf/board/egovSampleError.html",
