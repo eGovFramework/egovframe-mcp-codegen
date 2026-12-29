@@ -43,10 +43,23 @@ describe("DDL 파서의 scale", () => {
     expect(price.scale).toBe(2);
   });
 
-  it("레거시 파서도 NUMBER(10,2) 의 scale 을 추출한다", () => {
-    const r = parseDDL("CREATE TABLE t (ID VARCHAR2(20) NOT NULL PRIMARY KEY, PRICE NUMBER(10,2))");
+  it.each(["CHAR", "BYTE"])("VARCHAR2 길이 뒤에 %s가 와도 생성 SQL에 길이를 유지한다", (unit) => {
+    const r = parseDDL(`CREATE TABLE t (ID INT PRIMARY KEY, NAME VARCHAR2(20 ${unit}))`);
+    const name = r.attributes.find((a) => a.columnName === "NAME")!;
+    expect(dialectFullType(name.dataType, name.maxLength, "hsql")).toBe("VARCHAR(20)");
+    expect(dialectFullType(name.dataType, name.maxLength, "oracle")).toBe("VARCHAR2(20)");
+  });
+
+  it("NUMBER의 소수 자릿수가 0이면 기존 정수 타입을 유지한다", () => {
+    const r = parseDDL("CREATE TABLE t (ID NUMBER(8,0) PRIMARY KEY)");
+    expect(r.attributes[0].javaType).toBe("java.lang.Integer");
+  });
+
+  it.each(["NUMBER(10,2)", "NUMBER (10, 2)"])("%s 금액을 BigDecimal로 매핑한다", (type) => {
+    const r = parseDDL(`CREATE TABLE t (ID VARCHAR2(20) NOT NULL PRIMARY KEY, PRICE ${type})`);
     expect(r.parserUsed).toBe("legacy");
     const price = r.attributes.find((a) => a.columnName === "PRICE")!;
+    expect(price.javaType).toBe("java.math.BigDecimal");
     expect(price.maxLength).toBe(10);
     expect(price.scale).toBe(2);
   });
@@ -87,6 +100,27 @@ describe("생성된 DDL 의 scale", () => {
     expect(await read("src/main/resources/db/migrations/oracle/employeedb.sql")).toMatch(/SALARY\s+NUMBER\(12,2\)/);
     expect(await read("src/main/resources/db/migrations/postgres/employeedb.sql")).toMatch(/SALARY\s+DECIMAL\(12,2\)/);
     expect(await read("src/main/resources/db/migrations/cubrid/employeedb.sql")).toMatch(/SALARY\s+NUMERIC\(12,2\)/);
+  });
+
+  it("같은 시드에서 VARCHAR2 길이와 인용된 기본값, NUMBER의 소수 자릿수를 함께 보존한다", async () => {
+    await generateScaffoldProject({
+      projectName: "hr-app",
+      packageName: "egovframework.example.employee",
+      outputPath: tmpRoot,
+      entityName: "Employee",
+      ddl: `CREATE TABLE EMPLOYEE (
+        ID VARCHAR2(20 BYTE) PRIMARY KEY,
+        NAME VARCHAR2(20 CHAR) DEFAULT 'O''Brien',
+        SALARY NUMBER (12, 2)
+      )`,
+      description: "",
+      projectType: "boot",
+      stackVersion: "5.1",
+    });
+    const seed = await read("src/main/resources/db/employeedb.sql");
+    expect(seed).toContain("ID VARCHAR(20) NOT NULL PRIMARY KEY");
+    expect(seed).toContain("NAME VARCHAR(20) DEFAULT 'O''Brien'");
+    expect(seed).toContain("SALARY NUMERIC(12,2)");
   });
 
   it("egov_add_entity 의 테이블 추가 SQL 에도 scale 이 남는다", async () => {

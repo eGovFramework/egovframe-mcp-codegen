@@ -31,6 +31,8 @@ const predefinedDataTypes: { [key: string]: string } = {
 	SET: "java.lang.String",
 }
 
-export function getJavaClassName(dataType: string): string {
-	return predefinedDataTypes[dataType.toUpperCase()] || "java.lang.Object"
+export function getJavaClassName(dataType: string, scale = 0): string {
+	const type = dataType.toUpperCase()
+	if (type === "NUMBER" && scale > 0) return "java.math.BigDecimal"
+	return predefinedDataTypes[type] || "java.lang.Object"
 }

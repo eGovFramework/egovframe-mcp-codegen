@@ -61,11 +61,11 @@ DDL 은 두 단계로 해석됩니다.
 | SQL 타입 | Java 타입 |
 |----------|-----------|
 | `VARCHAR`, `VARCHAR2`, `CHAR`, `TEXT`, `MEDIUMTEXT`, `ENUM`, `SET` | `java.lang.String` |
-| `INT`, `INTEGER`, `NUMBER`, `SERIAL` | `java.lang.Integer` |
+| `INT`, `INTEGER`, `NUMBER` (소수 자릿수 생략 또는 0), `SERIAL` | `java.lang.Integer` |
 | `BIGINT`, `BIGSERIAL` | `java.lang.Long` |
 | `SMALLINT`, `SMALLSERIAL` | `java.lang.Short` |
 | `TINYINT` | `java.lang.Byte` |
-| `DECIMAL`, `NUMERIC` | `java.math.BigDecimal` |
+| `DECIMAL`, `NUMERIC`, `NUMBER(p,s)` (`s > 0`) | `java.math.BigDecimal` |
 | `FLOAT` | `java.lang.Float` |
 | `REAL`, `DOUBLE` | `java.lang.Double` |
 | `DATE` | `java.sql.Date` |
