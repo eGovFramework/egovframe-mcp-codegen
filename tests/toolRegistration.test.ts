@@ -36,6 +36,7 @@ const TOOL_MODULE_SCHEMAS: Record<string, z.ZodObject<z.ZodRawShape>> = {
 describe("도구 등록 inputSchema ↔ 모듈 스키마 동기화", () => {
   let client: Client;
   const listedSchemas = new Map<string, Record<string, unknown>>();
+  const readOnlyHints = new Map<string, boolean | undefined>();
 
   beforeAll(async () => {
     if (!existsSync(SERVER_ENTRY)) {
@@ -52,6 +53,7 @@ describe("도구 등록 inputSchema ↔ 모듈 스키마 동기화", () => {
     await client.connect(transport);
     const { tools } = await client.listTools();
     for (const tool of tools) {
+      readOnlyHints.set(tool.name, tool.annotations?.readOnlyHint);
       listedSchemas.set(
         tool.name,
         (tool.inputSchema.properties ?? {}) as Record<string, unknown>,
@@ -75,6 +77,10 @@ describe("도구 등록 inputSchema ↔ 모듈 스키마 동기화", () => {
     expect([...listedSchemas.keys()].sort()).toEqual(
       Object.keys(TOOL_MODULE_SCHEMAS).sort(),
     );
+  });
+
+  it.each(Object.keys(TOOL_MODULE_SCHEMAS))("%s 는 파일을 쓰므로 읽기 전용이 아니다", (name) => {
+    expect(readOnlyHints.get(name)).toBe(false);
   });
 
   // registration 에서 빠진 키는 클라이언트가 전달해도 SDK 1차 파싱에서 제거되고,
