@@ -230,6 +230,9 @@ export function registerScaffoldHelpers() {
   Handlebars.registerHelper("simpleJavaType", function (fullType: string) { if (!fullType) return fullType; return fullType.split(".").pop() || fullType; });
   Handlebars.registerHelper("add", function (a: any, b: any) { return (Number(a) || 0) + (Number(b) || 0); });
   Handlebars.registerHelper("empty", function (value: any) { return value === null || value === ""; });
+  Handlebars.registerHelper("isDateTime", (type: string) =>
+    type === "java.util.Date" || type === "java.sql.Timestamp",
+  );
   Handlebars.registerHelper("error", function (message: string) { console.error(message); return new Handlebars.SafeString(`<span class="error">${message}</span>`); });
   Handlebars.registerHelper("setVar", function (varName: string, varValue: any, options: any) { options.data.root[varName] = varValue; });
   Handlebars.registerHelper("thExpr", function (...args: any[]) {

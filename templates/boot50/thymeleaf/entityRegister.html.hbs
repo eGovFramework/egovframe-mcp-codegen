@@ -198,7 +198,12 @@
                         <label for="{{ccName}}" th:text="{{concat "#{title." ../entityNameLower "." ccName "}"}}"></label>
                     </div>
                     <div class="form-conts">
+{{#if (isDateTime javaType)}}
+                        <input type="text" id="{{ccName}}" th:field="{{concat "*{" ccName "}"}}" class="krds-input" placeholder="yyyy-MM-dd HH:mm:ss">
+                        <p class="form-hint-invalid" role="alert" th:if="${#fields.hasErrors('{{ccName}}')}">yyyy-MM-dd HH:mm:ss{{#if (eq javaType "java.util.Date")}}[.SSS]{{else}}[.SSSSSSSSS]{{/if}}</p>
+{{else}}
                         <input type="text" id="{{ccName}}" name="{{ccName}}" class="krds-input flatpickr-date" placeholder="yyyy-MM-dd" th:value="{{{thExpr ../voName "." ccName " != null ? #dates.format(" ../voName "." ccName ", '" "yyyy-MM-dd" "') : ''"}}}">
+{{/if}}
                     </div>
                 </div>
 {{else}}

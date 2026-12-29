@@ -17,7 +17,7 @@ public class {{entityName}}VO extends {{entityName}}DefaultVO {
 	private {{simpleJavaType javaType}} {{ccName}};
 {{else}}
 {{#if isDate}}
-{{#if (eq javaType "java.sql.Timestamp")}}
+{{#if (isDateTime javaType)}}
 	@DateTimeFormat(pattern="yyyy-MM-dd HH:mm:ss")
 {{else}}
 	@DateTimeFormat(pattern="yyyy-MM-dd")

@@ -29,7 +29,7 @@
     },
     {
       "path": "src/main/java/egovframework/example/board/web/EgovBoardController.java",
-      "sha256": "433e4bdb56ba8f874767f384c1075708a549f43beb93d201832c4e52229ccacd"
+      "sha256": "d9edf2a793ba7cb1ec05ff8519b829d915b98fb353f936b3c0100b1723a69caf"
     },
     {
       "path": "src/main/java/egovframework/example/cmm/vo/FkComboVO.java",
@@ -185,7 +185,7 @@
     },
     {
       "path": "src/main/resources/templates/thymeleaf/board/egovBoardRegister.html",
-      "sha256": "4877b089469d4f28274e61cbda1b19d12ecf03c80011ba866dccff856bc531e6"
+      "sha256": "b48afb59f1c33fc705f56b99e84e026eab580ff1277024e513216a138d257b2d"
     },
     {
       "path": "src/main/resources/templates/thymeleaf/board/egovSampleError.html",

@@ -4,6 +4,13 @@ package {{packageName}}.web;
 import java.beans.PropertyEditorSupport;
 import java.sql.Date;
 import java.sql.Timestamp;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.ResolverStyle;
+import java.time.temporal.ChronoField;
 {{/if}}
 import java.util.List;
 
@@ -60,15 +67,7 @@ public class Egov{{entityName}}Controller {
 {{/if}}
 
 {{#if hasDateAttr}}
-	/**
-	 * 폼 입력을 java.sql.Date / java.sql.Timestamp 로 바인딩한다.
-	 *
-	 * - Date.class:  'yyyy-MM-dd' 만 허용 — 시분초가 같이 들어오면 Date.valueOf() 가 거부한다.
-	 * - Timestamp.class: 'yyyy-MM-dd' 만 들어오면 자동으로 ' 00:00:00' 을 보강해
-	 *                    Timestamp.valueOf() 에 넘긴다 ('yyyy-MM-dd HH:mm:ss' / '...HH:mm:ss.fff' 도 허용).
-	 *
-	 * 빈 문자열은 null 로 처리한다 (DB 의 nullable 컬럼 빈 등록 허용).
-	 */
+	/** DATE는 날짜만, DATETIME과 TIMESTAMP는 기존 날짜 단독 입력도 허용한다. */
 	@InitBinder
 	public void initBinder(WebDataBinder binder) {
 		binder.registerCustomEditor(Date.class, new PropertyEditorSupport() {
@@ -81,21 +80,56 @@ public class Egov{{entityName}}Controller {
 				setValue(Date.valueOf(text.trim()));
 			}
 		});
-		binder.registerCustomEditor(Timestamp.class, new PropertyEditorSupport() {
-			@Override
-			public void setAsText(String text) throws IllegalArgumentException {
-				if (text == null || text.isBlank()) {
-					setValue(null);
-					return;
-				}
-				String s = text.trim();
-				// 'yyyy-MM-dd' 만 들어왔으면 시분초 0 으로 보강해 Timestamp 형식을 맞춘다.
-				if (s.length() == 10 && s.charAt(4) == '-' && s.charAt(7) == '-') {
-					s = s + " 00:00:00";
-				}
-				setValue(Timestamp.valueOf(s));
+		binder.registerCustomEditor(Timestamp.class, new DateTimeEditor(true));
+{{#each attributes}}
+{{#if (eq javaType "java.util.Date")}}
+		binder.registerCustomEditor(java.util.Date.class, "{{ccName}}", new DateTimeEditor(false));
+{{/if}}
+{{/each}}
+	}
+
+	/** 입력과 수정 폼의 출력을 함께 처리한다. java.util.Date의 정밀도는 밀리초까지다. */
+	private static final class DateTimeEditor extends PropertyEditorSupport {
+		private static final DateTimeFormatter SECONDS = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss");
+		private static final DateTimeFormatter INPUT = new DateTimeFormatterBuilder()
+				.append(SECONDS).optionalStart().appendFraction(ChronoField.NANO_OF_SECOND, 1, 9, true)
+				.optionalEnd().toFormatter().withResolverStyle(ResolverStyle.STRICT);
+
+		private final boolean timestamp;
+
+		DateTimeEditor(boolean timestamp) {
+			this.timestamp = timestamp;
+		}
+
+		@Override
+		public void setAsText(String text) {
+			if (text == null || text.isBlank()) {
+				setValue(null);
+				return;
 			}
-		});
+			String input = text.trim();
+			try {
+				LocalDateTime time = input.length() == 10
+						? LocalDate.parse(input).atStartOfDay() : LocalDateTime.parse(input, INPUT);
+				if (!timestamp && time.getNano() % 1_000_000 != 0) {
+					throw new IllegalArgumentException("DATETIME supports milliseconds");
+				}
+				Timestamp value = Timestamp.valueOf(time);
+				setValue(timestamp ? value : new java.util.Date(value.getTime()));
+			} catch (DateTimeException e) {
+				throw new IllegalArgumentException("yyyy-MM-dd HH:mm:ss", e);
+			}
+		}
+
+		@Override
+		public String getAsText() {
+			java.util.Date value = (java.util.Date) getValue();
+			if (value == null) {
+				return "";
+			}
+			Timestamp time = value instanceof Timestamp ts ? ts : new Timestamp(value.getTime());
+			return time.getNanos() == 0 ? SECONDS.format(time.toLocalDateTime()) : time.toString();
+		}
 	}
 
 {{/if}}
