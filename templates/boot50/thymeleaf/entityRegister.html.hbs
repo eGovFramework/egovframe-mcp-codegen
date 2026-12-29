@@ -238,7 +238,7 @@
                         <label for="{{ccName}}"><span th:text="{{concat "#{title." ../entityNameLower "." ccName "}"}}"></span>{{#if isNotNull}} <span class="required">*</span>{{/if}}</label>
                     </div>
                     <div class="form-conts">
-                        <textarea id="{{ccName}}" name="{{ccName}}" class="krds-input" rows="6"{{#if maxLength}} maxlength="{{maxLength}}"{{/if}} th:text="{{{thExpr ../voName "." ccName}}}" th:placeholder="{{concat "#{confirm.required." ../entityNameLower "." ccName "}"}}"></textarea>
+                        <textarea id="{{ccName}}" name="{{ccName}}" class="krds-input" rows="6"{{#if maxLength}} maxlength="{{maxLength}}"{{/if}} th:text="{{{thExpr ../voName "." ccName}}}"{{#if isNotNull}} th:placeholder="{{concat "#{confirm.required." ../entityNameLower "." ccName "}"}}"{{/if}}></textarea>
                     </div>
                 </div>
 {{else}}
@@ -247,7 +247,7 @@
                         <label for="{{ccName}}"><span th:text="{{concat "#{title." ../entityNameLower "." ccName "}"}}"></span>{{#if isNotNull}} <span class="required">*</span>{{/if}}</label>
                     </div>
                     <div class="form-conts">
-                        <input type="text" id="{{ccName}}" name="{{ccName}}" class="krds-input" maxlength="{{#if maxLength}}{{maxLength}}{{else}}100{{/if}}" th:value="{{{thExpr ../voName "." ccName}}}" th:placeholder="{{concat "#{confirm.required." ../entityNameLower "." ccName "}"}}">
+                        <input type="text" id="{{ccName}}" name="{{ccName}}" class="krds-input" maxlength="{{#if maxLength}}{{maxLength}}{{else}}100{{/if}}" th:value="{{{thExpr ../voName "." ccName}}}"{{#if isNotNull}} th:placeholder="{{concat "#{confirm.required." ../entityNameLower "." ccName "}"}}"{{/if}}>
                     </div>
                 </div>
 {{/if}}
