@@ -26,16 +26,18 @@ describe("엔티티 VO의 DATE / DATETIME 타입", () => {
     ["boot", "5.1"],
     ["boot", "4.3"],
     ["war", "4.3"],
-  ] as const)("%s %s 최초·추가 엔티티에서 충돌하는 Date만 전체 이름을 쓴다", async (projectType, stackVersion) => {
+  ] as const)("%s %s 최초·추가 VO의 Date 충돌을 피하고 5.1 등록 폼의 필수 여부를 보존한다", async (projectType, stackVersion) => {
+    const textColumns = `TITLE VARCHAR(200) NOT NULL, DESCRIPTION VARCHAR(100),
+                         SUMMARY VARCHAR(650) NOT NULL, MEMO VARCHAR(600)`;
     await generateScaffoldProject({
       ...board, outputPath: tmpRoot, projectType, stackVersion,
-      ddl: "CREATE TABLE BOARD (ID VARCHAR(20) PRIMARY KEY, PUB_DT DATE, REG_DT DATETIME, MOD_DT TIMESTAMP)",
+      ddl: `CREATE TABLE BOARD (ID VARCHAR(20) PRIMARY KEY, ${textColumns}, PUB_DT DATE, REG_DT DATETIME, MOD_DT TIMESTAMP)`,
     });
     await egovAddEntity({
       projectPath: path.join(tmpRoot, projectName),
       packageName: "egovframework.example.member",
       entityName: "Member",
-      ddl: "CREATE TABLE MEMBER (ID VARCHAR(20) PRIMARY KEY, REG_DT DATETIME, PUB_DT DATE, MOD_DT TIMESTAMP)",
+      ddl: `CREATE TABLE MEMBER (ID VARCHAR(20) PRIMARY KEY, ${textColumns}, REG_DT DATETIME, PUB_DT DATE, MOD_DT TIMESTAMP)`,
     });
 
     for (const name of ["Board", "Member"]) {
@@ -50,6 +52,22 @@ describe("엔티티 VO의 DATE / DATETIME 타입", () => {
         expect(vo).toContain("public void setPubDt(java.sql.Date pubDt)");
         expect(vo).toContain("public java.util.Date getRegDt()");
         expect(vo).toContain("public void setRegDt(java.util.Date regDt)");
+
+        const module = name.toLowerCase();
+        const html = await fs.readFile(
+          path.join(tmpRoot, projectName, "src/main/resources/templates/thymeleaf", module, `egov${name}Register.html`),
+          "utf8",
+        );
+        const field = (tag: string, id: string) => html.match(new RegExp(String.raw`<${tag}\b[^>]*\bid="${id}"[^>]*>`))?.[0];
+        for (const [tag, required, optional] of [
+          ["input", "title", "description"],
+          ["textarea", "summary", "memo"],
+        ]) {
+          expect(field(tag, required)).toContain(`th:placeholder="#{confirm.required.${module}.${required}}"`);
+          const optionalField = field(tag, optional);
+          expect(optionalField).toBeDefined();
+          expect(optionalField).not.toContain("confirm.required.");
+        }
       }
     }
   });
