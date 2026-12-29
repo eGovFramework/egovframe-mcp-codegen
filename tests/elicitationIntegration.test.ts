@@ -67,7 +67,7 @@ function scaffoldArgs(extra: Record<string, unknown> = {}) {
   };
 }
 
-function requestedSchema(handler: ReturnType<typeof vi.fn>, call = 0): { properties: Record<string, unknown>; required: string[] } {
+function requestedSchema(handler: Awaited<ReturnType<typeof connect>>["handler"], call = 0): { properties: Record<string, unknown>; required: string[] } {
   const req = handler.mock.calls[call][0] as { params: { requestedSchema: { properties: Record<string, unknown>; required: string[] } } };
   return req.params.requestedSchema;
 }
