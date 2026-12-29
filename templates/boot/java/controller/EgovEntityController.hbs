@@ -4,8 +4,10 @@ package {{packageName}}.web;
 import javax.annotation.Resource;
 {{/if}}
 import javax.validation.Valid;
-{{#if hasDateAttr}}
+{{#if needsFormBinder}}
 import java.beans.PropertyEditorSupport;
+{{/if}}
+{{#if hasDateAttr}}
 import java.sql.Date;
 import java.sql.Timestamp;
 {{/if}}
@@ -14,7 +16,7 @@ import org.egovframe.rte.ptl.mvc.tags.ui.pagination.PaginationInfo;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-{{#if hasDateAttr}}
+{{#if needsFormBinder}}
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.InitBinder;
 {{/if}}
@@ -76,6 +78,20 @@ public class Egov{{entityName}}Controller {
 				setValue(Timestamp.valueOf(s));
 			}
 		});
+	}
+
+{{/if}}
+{{#if nullableStringFks}}
+	@InitBinder
+	public void bindOptionalForeignKeys(WebDataBinder binder) {
+{{#each nullableStringFks}}
+		binder.registerCustomEditor(String.class, "{{ccName}}", new PropertyEditorSupport() {
+			@Override
+			public void setAsText(String text) {
+				setValue("".equals(text) ? null : text);
+			}
+		});
+{{/each}}
 	}
 
 {{/if}}
