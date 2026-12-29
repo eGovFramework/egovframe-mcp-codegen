@@ -208,6 +208,18 @@ describe("parseDDL — data types & length", () => {
     expect(r.attributes.find((a) => a.columnName === "name")!.fk).toBeNull();
   });
 
+  it.each(["VARCHAR", "VARCHAR2"])("%s 문자열 기본값을 SQL 리터럴로 보존한다", (type) => {
+    const result = parseDDL(`CREATE TABLE T (
+      ID INT PRIMARY KEY,
+      NAME ${type}(80) DEFAULT 'O''Brien',
+      NOTE ${type}(80) DEFAULT "He said ""it's ok""",
+      EMPTY_TEXT ${type}(80) DEFAULT ''
+    )`);
+    expect(result.attributes.slice(1).map((column) => column.defaultValue)).toEqual([
+      "'O''Brien'", `'He said "it''s ok"'`, "''",
+    ]);
+  });
+
   it("NOT NULL / DEFAULT 절을 컬럼별로 추출한다", () => {
     const r = parseDDL(`CREATE TABLE t (
       id VARCHAR(20) NOT NULL PRIMARY KEY,

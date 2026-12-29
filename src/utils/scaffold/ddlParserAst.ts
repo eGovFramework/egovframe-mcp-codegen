@@ -205,7 +205,7 @@ export function parseDDLWithAst(ddl: string): ParsedDDLCore {
     const isInlinePk =
       typeof def.primary_key === "string" && def.primary_key.toLowerCase() === "primary key";
 
-    const javaType = getJavaClassName(rawType);
+    const javaType = getJavaClassName(rawType, scale);
     const ccName = snakeToCamel(columnName);
     // 인라인 REFERENCES 가 있으면 def.reference_definition 에 들어온다.
     const inlineFk = extractInlineFk(def);

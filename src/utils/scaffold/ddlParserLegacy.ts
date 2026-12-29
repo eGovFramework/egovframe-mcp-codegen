@@ -17,7 +17,7 @@
  */
 import { getJavaClassName } from "./dataTypes.js"
 import type { Column, ParsedDDLCore } from "./ddlParser.js"
-import { computeIsLongText, computeIsYnFlag, normalizeComment } from "./ddlParser.js"
+import { computeIsLongText, computeIsYnFlag, normalizeComment, stringDefault } from "./ddlParser.js"
 import { findMatchingParen, splitTopLevel, stripSqlComments, unquoteSqlString } from "../sqlText.js"
 
 const DATE_JAVA_TYPES = new Set([
@@ -105,27 +105,26 @@ export function parseDDLLegacy(ddl: string): ParsedDDLCore {
 		const comment = inlineCommentMatch ? normalizeComment(unquoteSqlString(inlineCommentMatch[1])) : null
 		const defSansComment = inlineCommentMatch ? columnDef.replace(inlineCommentMatch[0], " ") : columnDef
 
-		const parts = columnDef.split(" ").filter((part) => part.trim())
-		const columnName = parts[0]?.replace(/[`"']/g, "")
-		const rawDataType = parts[1] ? parts[1].toUpperCase() : ""
+		// NUMBER (12, 2) 처럼 괄호 안팎에 공백이 있어도 precision과 scale을 함께 읽는다.
+		// VARCHAR2(20 CHAR)처럼 단위가 뒤따라도 첫 번째 숫자는 길이로 유지한다.
+		const [, name, type, precision, fraction] =
+			/^(\S+)(?:\s+(\w+)(?:\s*\(\s*(\d+)(?:\s*,\s*(\d+)\s*\))?)?)?/.exec(columnDef) ?? []
+		const columnName = name?.replace(/[`"']/g, "")
+		const dataType = type?.toUpperCase()
 
 		if (!columnName || columnName.trim() === "") {
 			throw new Error(`Invalid column definition: missing column name in "${columnDef}"`)
 		}
-		if (!rawDataType || rawDataType.trim() === "") {
+		if (!dataType) {
 			throw new Error(`Invalid column definition: missing data type for column "${columnName}"`)
 		}
 
-		const dataType = RegExp(/^\w+/).exec(rawDataType)?.[0] ?? rawDataType
-		const lengthMatch = RegExp(/\((\d+)/).exec(rawDataType)
-		const maxLength = lengthMatch ? parseInt(lengthMatch[1], 10) : 0
-		// DECIMAL(p,s) / NUMBER(p,s) 의 두 번째 인자 — 소수 자릿수
-		const scaleMatch = RegExp(/\(\s*\d+\s*,\s*(\d+)\s*\)/).exec(rawDataType)
-		const scale = scaleMatch ? parseInt(scaleMatch[1], 10) : 0
+		const maxLength = Number(precision ?? 0)
+		const scale = Number(fraction ?? 0)
 		const isPrimaryKey = primaryKeyColumns.includes(columnName) || defSansComment.toUpperCase().includes("PRIMARY KEY")
 		const ccName = convertToCamelCase(columnName)
 
-		const javaType = getJavaClassName(dataType)
+		const javaType = getJavaClassName(dataType, scale)
 
 		// 인라인 REFERENCES: `col TYPE [NOT NULL] REFERENCES PARENT(PK)`
 		// columnDef 안에서 REFERENCES 절을 정규식으로 찾는다.
@@ -145,11 +144,11 @@ export function parseDDLLegacy(ddl: string): ParsedDDLCore {
 
 		// DEFAULT 추출 — DEFAULT 'literal' | DEFAULT NUMBER | DEFAULT FUNC[(args)] | DEFAULT NULL
 		let defaultValue: string | null = null
-		const defStr = /DEFAULT\s+'((?:[^']|'')*)'/i.exec(defSansComment)
+		const defStr = new RegExp(`\\bDEFAULT\\s+${SQL_STRING_LITERAL}`, "i").exec(defSansComment)
 		const defNum = /DEFAULT\s+(-?\d+(?:\.\d+)?)\b/i.exec(defSansComment)
 		const defFunc = /DEFAULT\s+([A-Z_][A-Z0-9_]*)\s*(?:\(\s*\))?/i.exec(defSansComment)
 		const defNull = /DEFAULT\s+NULL\b/i.exec(defSansComment)
-		if (defStr) defaultValue = `'${defStr[1].replace(/''/g, "'")}'`
+		if (defStr) defaultValue = stringDefault(defStr[1])
 		else if (defNum) defaultValue = defNum[1]
 		else if (defNull) defaultValue = "NULL"
 		else if (defFunc) defaultValue = defFunc[1].toUpperCase()
