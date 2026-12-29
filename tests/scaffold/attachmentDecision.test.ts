@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as fs from "fs-extra";
 import * as os from "node:os";
 import * as path from "node:path";
+import type { ElicitingServer } from "../../src/utils/scaffold/elicitForm.js";
 
 import {
   ATTACHMENT_ELICIT_TIMEOUT_MS,
@@ -11,16 +12,17 @@ import {
 import { generateScaffoldProject } from "../../src/utils/scaffold/scaffoldGenerator.js";
 import { egovAddAttachFileInfrastructure } from "../../src/tools/egovAddAttachFileInfrastructure.js";
 
-type Reply = { action: "accept" | "decline" | "cancel"; content?: Record<string, unknown> };
+type Elicit = ElicitingServer["elicitInput"];
+type Reply = Awaited<ReturnType<Elicit>>;
 
 function stub(opts: { reply?: Reply | "reject" | "unsupported" }) {
-  const elicitInput = vi.fn(async () => {
+  const elicitInput = vi.fn<Parameters<Elicit>, Promise<Reply>>(async () => {
     if (opts.reply === "reject") throw new Error("boom");
     // SDK 1.29 는 form capability 가 없는 클라이언트에 요청을 보내기 전에 이 예외를 던진다.
     if (opts.reply === "unsupported") throw new Error("Client does not support form elicitation.");
     return opts.reply as Reply;
   });
-  return { server: { elicitInput } as never, elicitInput };
+  return { server: { elicitInput }, elicitInput };
 }
 
 const cases: Array<{

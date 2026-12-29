@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { ElicitingServer } from "../../src/utils/scaffold/elicitForm.js";
 
 import {
   ELICIT_TIMEOUT_MS,
@@ -9,22 +10,23 @@ import {
   scaffoldDecisionRequiredError,
 } from "../../src/utils/scaffold/scaffoldDecision.js";
 
-type Reply = { action: "accept" | "decline" | "cancel"; content?: Record<string, unknown> };
+type Elicit = ElicitingServer["elicitInput"];
+type Reply = Awaited<ReturnType<Elicit>>;
 
 function stub(opts: { reply?: Reply | "reject" | "unsupported" } = {}) {
-  const elicitInput = vi.fn(async () => {
+  const elicitInput = vi.fn<Parameters<Elicit>, Promise<Reply>>(async () => {
     if (opts.reply === "reject") throw new Error("boom");
     if (opts.reply === "unsupported") throw new Error("Client does not support form elicitation.");
     return opts.reply as Reply;
   });
-  return { server: { elicitInput } as never, elicitInput };
+  return { server: { elicitInput }, elicitInput };
 }
 
 /** 질문을 순서대로 다르게 답하는 stub. */
 function sequence(replies: Reply[]) {
   let i = 0;
-  const elicitInput = vi.fn(async () => replies[i++]);
-  return { server: { elicitInput } as never, elicitInput };
+  const elicitInput = vi.fn<Parameters<Elicit>, Promise<Reply>>(async () => replies[i++]);
+  return { server: { elicitInput }, elicitInput };
 }
 
 const BOOT_51 = { const: "boot-5.1", title: "표준프레임워크 5.1 (Spring Boot 3, Java 17)" };
