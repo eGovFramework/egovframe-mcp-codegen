@@ -130,6 +130,9 @@ describe("I6 — NULL 허용 문자열 컬럼은 필수가 아니다", () => {
     expect(html).toMatch(/\btitle: \{[\s\S]*?required: true/);
     expect(html).not.toMatch(/\bwriter: \{[\s\S]*?required: true/);
     expect(html).not.toMatch(/\bcontent: \{[\s\S]*?required: true/);
+    expect(html).toContain('th:placeholder="#{confirm.required.board.title}"');
+    expect(html).not.toContain("confirm.required.board.writer");
+    expect(html).not.toContain("confirm.required.board.content");
   });
 
   it("4.3 Boot VO: NOT NULL 컬럼에만 @EgovNotNull", async () => {

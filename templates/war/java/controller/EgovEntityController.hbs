@@ -4,6 +4,11 @@ import java.util.List;
 
 import org.egovframe.rte.fdl.property.EgovPropertyService;
 import org.egovframe.rte.ptl.mvc.tags.ui.pagination.PaginationInfo;
+{{#if nullableStringFks}}
+import org.springframework.beans.propertyeditors.StringTrimmerEditor;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.InitBinder;
+{{/if}}
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.ui.ModelMap;
@@ -27,6 +32,15 @@ public class Egov{{entityName}}Controller {
 	private final EgovPropertyService propertiesService;
 	private final DefaultBeanValidator beanValidator;
 
+{{#if nullableStringFks}}
+	@InitBinder
+	public void bindOptionalForeignKeys(WebDataBinder binder) {
+{{#each nullableStringFks}}
+		binder.registerCustomEditor(String.class, "{{ccName}}", new StringTrimmerEditor(true));
+{{/each}}
+	}
+
+{{/if}}
 	@GetMapping("/egov{{entityName}}List.do")
 	public String selectList(@ModelAttribute("searchVO") {{entityName}}DefaultVO searchVO, ModelMap model) throws Exception {
 		searchVO.setPageUnit(propertiesService.getInt("pageUnit"));

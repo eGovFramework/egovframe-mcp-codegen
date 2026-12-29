@@ -629,15 +629,16 @@ describe("egov_add_entity — autoApplyMigration", () => {
   // TIMESTAMP / 대문자 SNAKE_CASE 정규화 검증
   // ─────────────────────────────────────────────────────────────────────────
 
-  it("[TIMESTAMP 폼 바인딩] Timestamp 컬럼은 yyyy-MM-dd HH:mm:ss 패턴 + Timestamp.class editor", async () => {
+  it("[시각 바인딩] DATETIME·TIMESTAMP 수정 폼은 날짜 전용 달력으로 시각을 지우지 않는다", async () => {
     await egovAddEntity({
       projectPath: projectDir,
       packageName: "egovframework.example.department",
       entityName: "Department",
-      ddl: DEPARTMENT_TIMESTAMP_DDL,
+      ddl: `CREATE TABLE DEPARTMENT (
+        DEPT_ID VARCHAR(20) PRIMARY KEY, DEPT_NAME VARCHAR(100),
+        CREATED_AT DATETIME, UPDATED_AT TIMESTAMP
+      )`,
     });
-
-    // 1) VO: Timestamp 필드는 시분초 포함 패턴, import 추가됨
     const vo = await fs.readFile(
       path.join(
         projectDir,
@@ -646,12 +647,20 @@ describe("egov_add_entity — autoApplyMigration", () => {
       "utf-8",
     );
     expect(vo).toMatch(/import\s+java\.sql\.Timestamp;/);
-    // createdAt / updatedAt 두 Timestamp 필드 모두 시분초 패턴
-    const tsMatches = vo.match(/@DateTimeFormat\(pattern="yyyy-MM-dd HH:mm:ss"\)/g);
-    expect(tsMatches).not.toBeNull();
-    expect(tsMatches!.length).toBeGreaterThanOrEqual(2);
+    expect(vo).toMatch(/@DateTimeFormat\(pattern="yyyy-MM-dd HH:mm:ss"\)\s+private Date createdAt;/);
+    expect(vo).toMatch(/@DateTimeFormat\(pattern="yyyy-MM-dd HH:mm:ss"\)\s+private Timestamp updatedAt;/);
 
-    // 2) Controller: InitBinder 가 Timestamp.class 도 등록
+    const form = await fs.readFile(
+      path.join(projectDir, "src/main/resources/templates/thymeleaf/department/egovDepartmentRegister.html"),
+      "utf-8",
+    );
+    for (const field of ["createdAt", "updatedAt"]) {
+      const input = form.match(new RegExp(`<input [^>]*id="${field}"[^>]*>`))?.[0];
+      expect(input).toContain(`th:field="*{${field}}"`);
+      expect(input).toContain('placeholder="yyyy-MM-dd HH:mm:ss"');
+      expect(input).not.toContain("flatpickr-date");
+      expect(form).toContain(`#fields.hasErrors('${field}')`);
+    }
     const ctl = await fs.readFile(
       path.join(
         projectDir,
@@ -661,6 +670,7 @@ describe("egov_add_entity — autoApplyMigration", () => {
     );
     expect(ctl).toMatch(/import\s+java\.sql\.Timestamp;/);
     expect(ctl).toMatch(/registerCustomEditor\(\s*Timestamp\.class\s*,/);
+    expect(ctl).toContain('registerCustomEditor(java.util.Date.class, "createdAt",');
     expect(ctl).toMatch(/Timestamp\.valueOf\(/);
   });
 

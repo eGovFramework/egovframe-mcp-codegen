@@ -198,7 +198,12 @@
                         <label for="{{ccName}}" th:text="{{concat "#{title." ../entityNameLower "." ccName "}"}}"></label>
                     </div>
                     <div class="form-conts">
+{{#if (isDateTime javaType)}}
+                        <input type="text" id="{{ccName}}" th:field="{{concat "*{" ccName "}"}}" class="krds-input" placeholder="yyyy-MM-dd HH:mm:ss">
+                        <p class="form-hint-invalid" role="alert" th:if="${#fields.hasErrors('{{ccName}}')}">yyyy-MM-dd HH:mm:ss{{#if (eq javaType "java.util.Date")}}[.SSS]{{else}}[.SSSSSSSSS]{{/if}}</p>
+{{else}}
                         <input type="text" id="{{ccName}}" name="{{ccName}}" class="krds-input flatpickr-date" placeholder="yyyy-MM-dd" th:value="{{{thExpr ../voName "." ccName " != null ? #dates.format(" ../voName "." ccName ", '" "yyyy-MM-dd" "') : ''"}}}">
+{{/if}}
                     </div>
                 </div>
 {{else}}
@@ -238,7 +243,7 @@
                         <label for="{{ccName}}"><span th:text="{{concat "#{title." ../entityNameLower "." ccName "}"}}"></span>{{#if isNotNull}} <span class="required">*</span>{{/if}}</label>
                     </div>
                     <div class="form-conts">
-                        <textarea id="{{ccName}}" name="{{ccName}}" class="krds-input" rows="6"{{#if maxLength}} maxlength="{{maxLength}}"{{/if}} th:text="{{{thExpr ../voName "." ccName}}}" th:placeholder="{{concat "#{confirm.required." ../entityNameLower "." ccName "}"}}"></textarea>
+                        <textarea id="{{ccName}}" name="{{ccName}}" class="krds-input" rows="6"{{#if maxLength}} maxlength="{{maxLength}}"{{/if}} th:text="{{{thExpr ../voName "." ccName}}}"{{#if isNotNull}} th:placeholder="{{concat "#{confirm.required." ../entityNameLower "." ccName "}"}}"{{/if}}></textarea>
                     </div>
                 </div>
 {{else}}
@@ -247,7 +252,7 @@
                         <label for="{{ccName}}"><span th:text="{{concat "#{title." ../entityNameLower "." ccName "}"}}"></span>{{#if isNotNull}} <span class="required">*</span>{{/if}}</label>
                     </div>
                     <div class="form-conts">
-                        <input type="text" id="{{ccName}}" name="{{ccName}}" class="krds-input" maxlength="{{#if maxLength}}{{maxLength}}{{else}}100{{/if}}" th:value="{{{thExpr ../voName "." ccName}}}" th:placeholder="{{concat "#{confirm.required." ../entityNameLower "." ccName "}"}}">
+                        <input type="text" id="{{ccName}}" name="{{ccName}}" class="krds-input" maxlength="{{#if maxLength}}{{maxLength}}{{else}}100{{/if}}" th:value="{{{thExpr ../voName "." ccName}}}"{{#if isNotNull}} th:placeholder="{{concat "#{confirm.required." ../entityNameLower "." ccName "}"}}"{{/if}}>
                     </div>
                 </div>
 {{/if}}
