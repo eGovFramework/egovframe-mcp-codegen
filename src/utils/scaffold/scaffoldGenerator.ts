@@ -211,6 +211,23 @@ function extractRawTableName(ddl: string): string {
   return match ? match[1].toUpperCase() : "UNKNOWN";
 }
 
+function simpleClassName(type: string): string {
+  return type.slice(type.lastIndexOf(".") + 1);
+}
+
+// 같은 단순명에 서로 다른 타입이 대응하면 (예: DATE와 DATETIME) 둘 다 import하지 않는다.
+function entityImports(attributes: Column[]): string[] {
+  const byName = new Map<string, string | null>();
+  for (const { javaType } of attributes) {
+    if (!javaType.includes(".") || javaType.startsWith("java.lang.")) continue;
+    const name = simpleClassName(javaType);
+    const previous = byName.get(name);
+    if (previous === undefined) byName.set(name, javaType);
+    else if (previous !== javaType) byName.set(name, null);
+  }
+  return Array.from(byName.values()).filter((type): type is string => type !== null).sort();
+}
+
 /**
  * Handlebars 헬퍼를 전역에 등록한다. 멱등이므로 여러 번 호출해도 안전하다.
  * egov_add_entity 도 같은 헬퍼들을 필요로 한다.
@@ -227,7 +244,10 @@ export function registerScaffoldHelpers() {
   Handlebars.registerHelper("concat", function (...args: any[]) { return args.slice(0, -1).join(""); });
   Handlebars.registerHelper("lowercase", function (str: string) { return typeof str === "string" ? str.toLowerCase() : ""; });
   Handlebars.registerHelper("uppercase", function (str: string) { return typeof str === "string" ? str.toUpperCase() : ""; });
-  Handlebars.registerHelper("simpleJavaType", function (fullType: string) { if (!fullType) return fullType; return fullType.split(".").pop() || fullType; });
+  Handlebars.registerHelper("simpleJavaType", function (fullType: string, options: Handlebars.HelperOptions) {
+    const { imports } = options.data.root as ScaffoldContext;
+    return fullType.startsWith("java.lang.") || imports.includes(fullType) ? simpleClassName(fullType) : fullType;
+  });
   Handlebars.registerHelper("add", function (a: any, b: any) { return (Number(a) || 0) + (Number(b) || 0); });
   Handlebars.registerHelper("empty", function (value: any) { return value === null || value === ""; });
   Handlebars.registerHelper("error", function (message: string) { console.error(message); return new Handlebars.SafeString(`<span class="error">${message}</span>`); });
@@ -303,16 +323,6 @@ export function buildContext(params: ScaffoldParams): ScaffoldContext {
 
   const idPrefix = entityNameUpper + "-";
 
-  // Compute unique Java imports needed by entity attributes.
-  // java.lang.* types are auto-imported and primitives don't need imports.
-  const imports = Array.from(
-    new Set(
-      parsed.attributes
-        .map((a) => a.javaType)
-        .filter((t) => t && t.includes(".") && !t.startsWith("java.lang."))
-    )
-  ).sort();
-
   const ctx: ScaffoldContext = {
     projectName,
     groupId,
@@ -346,7 +356,7 @@ export function buildContext(params: ScaffoldParams): ScaffoldContext {
     hasDateAttr: parsed.attributes.some((a) => a.isDate),
     requiredStringAttributes,
     hasRequiredStringAttr: requiredStringAttributes.length > 0,
-    imports,
+    imports: entityImports(parsed.attributes),
     // FK 해석은 egov_add_entity 가 discoverParentEntity 로 후속 채움.
     // egov_scaffold_project (첫 스캐폴드) 에서는 부모가 아직 없으므로 빈 배열로 시작.
     fkAttributes: parsed.attributes.filter((a) => !!a.fk),
