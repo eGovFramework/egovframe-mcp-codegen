@@ -17,7 +17,7 @@
  */
 import { getJavaClassName } from "./dataTypes.js"
 import type { Column, ParsedDDLCore } from "./ddlParser.js"
-import { computeIsLongText, computeIsYnFlag, normalizeComment } from "./ddlParser.js"
+import { computeIsLongText, computeIsYnFlag, normalizeComment, stringDefault } from "./ddlParser.js"
 import { findMatchingParen, splitTopLevel, stripSqlComments, unquoteSqlString } from "../sqlText.js"
 
 const DATE_JAVA_TYPES = new Set([
@@ -145,11 +145,11 @@ export function parseDDLLegacy(ddl: string): ParsedDDLCore {
 
 		// DEFAULT 추출 — DEFAULT 'literal' | DEFAULT NUMBER | DEFAULT FUNC[(args)] | DEFAULT NULL
 		let defaultValue: string | null = null
-		const defStr = /DEFAULT\s+'((?:[^']|'')*)'/i.exec(defSansComment)
+		const defStr = new RegExp(`\\bDEFAULT\\s+${SQL_STRING_LITERAL}`, "i").exec(defSansComment)
 		const defNum = /DEFAULT\s+(-?\d+(?:\.\d+)?)\b/i.exec(defSansComment)
 		const defFunc = /DEFAULT\s+([A-Z_][A-Z0-9_]*)\s*(?:\(\s*\))?/i.exec(defSansComment)
 		const defNull = /DEFAULT\s+NULL\b/i.exec(defSansComment)
-		if (defStr) defaultValue = `'${defStr[1].replace(/''/g, "'")}'`
+		if (defStr) defaultValue = stringDefault(defStr[1])
 		else if (defNum) defaultValue = defNum[1]
 		else if (defNull) defaultValue = "NULL"
 		else if (defFunc) defaultValue = defFunc[1].toUpperCase()

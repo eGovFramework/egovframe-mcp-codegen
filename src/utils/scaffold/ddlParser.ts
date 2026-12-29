@@ -22,6 +22,7 @@ import { parseDDLWithAst } from "./ddlParserAst.js";
 import { parseDDLLegacy } from "./ddlParserLegacy.js";
 import { NON_MYSQL_TYPE_HINTS } from "./dialectTypes.js";
 import { nonRetryable } from "./toolMessages.js";
+import { unquoteSqlString } from "../sqlText.js";
 
 export interface Column {
   ccName: string;
@@ -114,6 +115,12 @@ export interface Column {
   label?: string;
 }
 
+// 작은따옴표로 감싼 SQL 리터럴의 ''는 그대로 둔다. 큰따옴표는 다른 DB에서 식별자로 해석된다.
+export function stringDefault(literal: string): string {
+  if (literal.startsWith("'")) return literal;
+  return `'${unquoteSqlString(literal).replace(/'/g, "''")}'`;
+}
+
 /**
  * AST 의 default_val 노드 또는 정규식 매칭 결과를 SQL 표현 문자열로 렌더링한다.
  * 두 파서가 같은 형식으로 결과를 만들도록 공용 유틸로 둔다.
@@ -137,7 +144,7 @@ export function renderDefaultValue(astValue: unknown): string | null {
     case "single_quote_string":
       return `'${String(e.value ?? "")}'`;
     case "double_quote_string":
-      return `"${String(e.value ?? "")}"`;
+      return stringDefault(`"${String(e.value ?? "")}"`);
     case "string":
       return `'${String(e.value ?? "")}'`;
     case "number":
