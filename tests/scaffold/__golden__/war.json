@@ -5,7 +5,7 @@
   "files": [
     {
       "path": "pom.xml",
-      "sha256": "639d8029aef1c68e1c21447d71381698b3d39d7f35e96926f648f104aa03cf4a"
+      "sha256": "efb3c905a66bf1bdad89c129dfa4ee9f6dd549cc92b7d5a2b1f098ac66477991"
     },
     {
       "path": "src/main/java/egovframework/example/board/service/BoardDefaultVO.java",

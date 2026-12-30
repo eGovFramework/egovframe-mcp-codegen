@@ -1,0 +1,43 @@
+name: Generator and generated projects
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Generated projects (JDK ${{ matrix.java }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        java: [8, 17, 21, 25]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+          cache-dependency-path: templates/**/pom.xml.hbs
+      - run: npm ci
+      - name: Test generator including HSQLDB seed execution
+        if: matrix.java == 17
+        run: |
+          mvn -B -ntp org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get -Dartifact=org.hsqldb:hsqldb:2.7.4
+          npm run test:unit
+      - name: Verify 5.1 Boot (Java 17 target)
+        if: matrix.java != 8
+        run: bash scripts/verify-generated.sh 5.1 boot
+      - name: Verify 4.3 Boot (Java 8 target)
+        run: bash scripts/verify-generated.sh 4.3 boot
+      - name: Verify 4.3 WAR (Java 8 target)
+        run: bash scripts/verify-generated.sh 4.3 war

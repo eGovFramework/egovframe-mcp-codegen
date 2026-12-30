@@ -122,9 +122,12 @@ describe("war43 pom.xml — 공식 eGovFrame 웹 부모 4.3.2 상속", () => {
     expect(pom).not.toContain("mysql-connector-java");
   });
 
-  it("compiler/war 플러그인 버전과 설정을 직접 선언하지 않는다 (부모의 pluginManagement 가 관리)", async () => {
+  it("compiler/war 플러그인 버전과 Java 대상 버전은 부모에서 상속합니다", async () => {
     const pom = stripComments(await generatePom());
-    expect(pom).not.toContain("maven-compiler-plugin");
+    const plugins = pom.match(/<plugins>([\s\S]*?)<\/plugins>/)?.[1] ?? "";
+    const withoutProcessors = plugins.replace(/<annotationProcessorPaths>[\s\S]*?<\/annotationProcessorPaths>/, "");
+    expect(withoutProcessors).not.toMatch(/<version>|<source>|<target>|<release>/);
+    expect(pom).not.toContain("<java.version>");
     expect(pom).not.toContain("maven-war-plugin");
   });
 });
