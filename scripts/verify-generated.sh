@@ -46,11 +46,15 @@ pid=$!
 
 check_list() {
   local status
-  status=$(curl -sS --retry-connrefused --retry 60 --retry-delay 1 --max-time 15 \
-    -o "$1.html" -w '%{http_code}' "$url/egov${1}List.do")
+  status=$(curl -s --retry-connrefused --retry 60 --retry-delay 1 --max-time 15 \
+    -H 'Accept-Language: ko' -o "$1.html" -w '%{http_code}' "$url/egov${1}List.do")
   echo "$1: HTTP $status"
   [[ $status == 200 ]]
-  grep -F "$2" "$1.html"
+  if ! grep -F "$2" "$1.html"; then
+    echo "Missing Korean column label: $2" >&2
+    grep -F '<th ' "$1.html" >&2
+    exit 1
+  fi
 }
 check_list Board 게시판명
 check_list Article 게시글명
